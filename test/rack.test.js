@@ -105,3 +105,37 @@ test('rozmístění stojánků na podložky', () => {
 		assert.ok(Math.max(...ys) + shape.depth / 2 <= 90 - BED_MARGIN + 1e-9)
 	}
 })
+
+// Je bod uvnitř uzavřené sítě? Paprsek mírně šikmo nahoru, počítají se průsečíky.
+function inside(tris, [px, py, pz]) {
+	const d = [0.0123, 0.0071, 1]
+	let hits = 0
+	for (let i = 0; i < tris.length; i += 9) {
+		const a = tris.slice(i, i + 3)
+		const e1 = [tris[i + 3] - a[0], tris[i + 4] - a[1], tris[i + 5] - a[2]]
+		const e2 = [tris[i + 6] - a[0], tris[i + 7] - a[1], tris[i + 8] - a[2]]
+		const h = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]]
+		const det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2]
+		if (Math.abs(det) < 1e-12) continue
+		const s = [px - a[0], py - a[1], pz - a[2]]
+		const u = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / det
+		if (u < 0 || u > 1) continue
+		const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]]
+		const v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det
+		if (v < 0 || u + v > 1) continue
+		if ((e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det > 0) hits++
+	}
+	return hits % 2 === 1
+}
+
+test('čelní stěny uzavírají drážku na obou koncích', () => {
+	const shape = rackShape(PARAMS)
+	const tris = buildRack(shape, [], PARAMS).body
+	// Bod v drážce kousek nad jejím rohem.
+	const [cy, cz] = shape.corner
+	const p = [cy - 1, cz + 1.5]
+	assert.ok(!inside(tris, [0, ...p]), 'uprostřed je drážka volná')
+	assert.ok(inside(tris, [-shape.length / 2 + 1, ...p]), 'levá stěna')
+	assert.ok(inside(tris, [shape.length / 2 - 1, ...p]), 'pravá stěna')
+	assert.ok(!inside(tris, [-shape.length / 2 + 3, ...p]), 'za levou stěnou už drážka')
+})

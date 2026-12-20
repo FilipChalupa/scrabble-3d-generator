@@ -2,7 +2,10 @@
 // na šikmé přední ploše (čte ho hráč, který za stojánkem sedí).
 
 import { textContours, capHeight, bounds, regions, cap, walls } from './geometry.js'
-import { END, NAME_MARGIN } from './rack-shape.js'
+import { END, END_WALL, NAME_MARGIN } from './rack-shape.js'
+
+const CORNER = 1.5 // poloměr zaoblení svislých rohů na koncích stojánku
+const CORNER_SEGMENTS = 6
 
 export { rackShape } from './rack-shape.js'
 
@@ -35,30 +38,91 @@ export function layoutName(font, name, shape, p) {
 export function buildRack(shape, nameContours, p) {
 	const out = []
 	const { profile, length, front } = shape
+	const n = profile.length
 	const x0 = -length / 2
 	const x1 = length / 2
+	const r = CORNER
+	const xa = x0 + r // konec zaoblení vlevo
+	const xb = x1 - r
+	const xw0 = x0 + END_WALL // vnitřní líc levé čelní stěny
+	const xw1 = x1 - END_WALL
 
-	// Čela: profil v rovině (y, z); cap() vrací (y, z, x), přeskládáme na (x, y, z).
-	const ends = []
-	cap(ends, [{ outer: profile, holes: [] }], x1, true)
-	cap(ends, [{ outer: profile, holes: [] }], x0, false)
-	for (let i = 0; i < ends.length; i += 3) out.push(ends[i + 2], ends[i], ends[i + 1])
+	// Řezy podél stojánku. Na koncích se profil zužuje (přední a zadní body se posunou
+	// dovnitř o δ), takže svislé rohy jsou zaoblené; počet bodů řezu zůstává stejný
+	// a sousední řezy jde propojit bod po bodu. Řezy jsou i na lících čelních stěn,
+	// aby se tam hrany sítě potkaly.
+	const ys = profile.map(([y]) => y)
+	const yMin = Math.min(...ys)
+	const yMax = Math.max(...ys)
+	const slices = []
+	for (let k = 0; k <= CORNER_SEGMENTS; k++) {
+		const phi = (Math.PI / 2) * (1 - k / CORNER_SEGMENTS)
+		slices.push({ x: k === CORNER_SEGMENTS ? xa : xa - r * Math.sin(phi), delta: r * (1 - Math.cos(phi)) })
+	}
+	slices.push({ x: xw0, delta: 0 }, { x: xw1, delta: 0 })
+	for (let k = 0; k <= CORNER_SEGMENTS; k++) {
+		const phi = (Math.PI / 2) * (k / CORNER_SEGMENTS)
+		slices.push({ x: k === 0 ? xb : xb + r * Math.sin(phi), delta: r * (1 - Math.cos(phi)) })
+	}
+	const ring = ({ delta }) => (delta === 0 ? profile : profile.map(([y, z]) => [Math.min(Math.max(y, yMin + delta), yMax - delta), z]))
 
-	// Pláště podél hran profilu (kromě přední plochy).
-	profile.forEach((a, i) => {
-		if (i === shape.frontIndex) return
-		const b = profile[(i + 1) % profile.length]
-		out.push(x0, a[0], a[1], x0, b[0], b[1], x1, b[0], b[1])
-		out.push(x0, a[0], a[1], x1, b[0], b[1], x1, a[0], a[1])
-	})
+	// Drážka mezi body slotStart a slotEnd; v čelních stěnách ji nahrazuje přímá spojnice.
+	const [s0, s1] = shape.slot
+	const inSlot = (i) => i >= s0 && i < s1 // hrana i → i+1 patří drážce
+	const solid = [...profile.keys()].filter((i) => i <= s0 || i >= s1) // indexy profilu čelní stěny
+
+	// Čela: profil stěny v rovině (y, z); cap() vrací (y, z, x), přeskládáme na (x, y, z).
+	const yz = []
+	const capYZ = (ringPts, x, up) => cap(yz, [{ outer: ringPts, holes: [] }], x, up)
+	capYZ(
+		solid.map((i) => ring(slices.at(-1))[i]),
+		x1,
+		true,
+	)
+	capYZ(
+		solid.map((i) => ring(slices[0])[i]),
+		x0,
+		false,
+	)
+	// Líce čelních stěn do drážky.
+	const slotRing = profile.slice(s0, s1 + 1)
+	capYZ(slotRing, xw0, true)
+	capYZ(slotRing, xw1, false)
+	for (let i = 0; i < yz.length; i += 3) out.push(yz[i + 2], yz[i], yz[i + 1])
+
+	// Pláště mezi sousedními řezy. V čelních stěnách vedou po spojnici přes drážku,
+	// mezi nimi po drážce; v rovné části má přední plocha vlastní síť se jménem.
+	const quad = (xA, xB, a0, b0, a1, b1) => {
+		out.push(xA, a0[0], a0[1], xA, b0[0], b0[1], xB, b1[0], b1[1])
+		out.push(xA, a0[0], a0[1], xB, b1[0], b1[1], xB, a1[0], a1[1])
+	}
+	for (let k = 0; k + 1 < slices.length; k++) {
+		const A = slices[k]
+		const B = slices[k + 1]
+		const rA = ring(A)
+		const rB = ring(B)
+		const open = A.x >= xw0 && B.x <= xw1 // úsek s drážkou
+		for (let i = 0; i < n; i++) {
+			if (i === shape.frontIndex && A.x >= xa && B.x <= xb) continue
+			if (inSlot(i) && !open) continue
+			const j = (i + 1) % n
+			quad(A.x, B.x, rA[i], rA[j], rB[i], rB[j])
+		}
+		if (!open) quad(A.x, B.x, rA[s0], rA[s1], rB[s0], rB[s1])
+	}
 
 	// Přední plocha v místních souřadnicích (a, b, c): c míří ven z plochy.
 	const w = front.width
+	// Body i na lících čelních stěn, kde na hranu plochy navazují další řezy.
 	const rect = [
-		[x0, 0],
-		[x1, 0],
-		[x1, w],
-		[x0, w],
+		[xa, 0],
+		[xw0, 0],
+		[xw1, 0],
+		[xb, 0],
+		[xb, w],
+		[xw1, w],
+		[xw0, w],
+		[xa, w],
 	]
 	const clip = [
 		[x0 + END, NAME_MARGIN],

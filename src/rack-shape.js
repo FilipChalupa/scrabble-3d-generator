@@ -11,10 +11,41 @@ const LIP_TOP = 1.6 // šířka vršku lišty
 const BACK_TOP = 2.5 // šířka vršku opěry
 const TOE = 1.2 // svislý kousek přední hrany u podložky
 export const SPACING = 1 // mezera mezi kameny na stojánku
-export const END = 4 // volné místo na koncích
+export const END = 4 // od konce stojánku k prvnímu kameni (včetně čelní stěny)
+export const END_WALL = 2.5 // tloušťka čelní stěny, která drží kameny z boku
 export const NAME_MARGIN = 0.8 // odstup jména od hran přední plochy
 
 export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k]
+
+// Zaoblení vypouklých horních hran profilu (poloměr v mm). Spodní hrany na podložce
+// zůstávají ostré, stejně jako vnitřní rohy drážky, kam zapadá spodek kamene.
+const ROUND = { backTop: 1.5, supportTop: 1, lipInner: 0.6, lipOuter: 1 }
+const ARC_SEGMENTS = 6
+
+// Nahradí roh V (mezi A a B) obloukem o poloměru r; vrací body oblouku ve směru obrysu.
+function fillet(A, V, B, r) {
+	const unit = (q) => {
+		const l = Math.hypot(q[0], q[1])
+		return [q[0] / l, q[1] / l]
+	}
+	const d1 = unit([A[0] - V[0], A[1] - V[1]])
+	const d2 = unit([B[0] - V[0], B[1] - V[1]])
+	const half = Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1]))) / 2
+	const t = r / Math.tan(half)
+	const center = add(V, unit([d1[0] + d2[0], d1[1] + d2[1]]), r / Math.sin(half))
+	const start = add(V, d1, t)
+	const end = add(V, d2, t)
+	const a0 = Math.atan2(start[1] - center[1], start[0] - center[0])
+	let a1 = Math.atan2(end[1] - center[1], end[0] - center[0])
+	if (a1 < a0) a1 += 2 * Math.PI // vypouklý roh obrysu proti směru hodinových ručiček
+	const pts = [start]
+	for (let i = 1; i < ARC_SEGMENTS; i++) {
+		const a = a0 + ((a1 - a0) * i) / ARC_SEGMENTS
+		pts.push([center[0] + r * Math.cos(a), center[1] + r * Math.sin(a)])
+	}
+	pts.push(end)
+	return pts
+}
 
 // Rozměry a profil stojánku (jen čísla, bez fontu).
 export function rackShape(p) {
@@ -37,15 +68,35 @@ export function rackShape(p) {
 	// Posun, aby stojánek ležel středem v počátku.
 	const dy = -(F[0] + B0[0]) / 2
 	const shift = (q) => [q[0] + dy, q[1]]
-	const profile = [F, B0, B1, S, C, P1, P2, P3, T].map(shift)
+	const raw = [F, B0, B1, S, C, P1, P2, P3, T]
+	const radius = [0, 0, ROUND.backTop, ROUND.supportTop, 0, 0, ROUND.lipInner, ROUND.lipOuter, 0]
+	const profile = []
+	let frontIndex = 0
+	let slotStart = 0
+	let slotEnd = 0
+	raw.forEach((V, i) => {
+		const r = radius[i]
+		if (r > 0) profile.push(...fillet(raw[(i + raw.length - 1) % raw.length], V, raw[(i + 1) % raw.length], r).map(shift))
+		else profile.push(shift(V))
+		if (V === P3) frontIndex = profile.length - 1 // přední plocha začíná koncem oblouku u P3
+		if (V === S) slotStart = profile.length - 1 // drážka: od konce oblouku u S…
+		if (V === P2) slotEnd = profile.length - 1 // …po konec oblouku u P2
+	})
+	const frontTop = profile[frontIndex]
+	const frontBottom = shift(T)
 
 	// Volné místo navíc (část kamene), aby šly kameny na stojánku posouvat a přeskládat.
 	const length = p.tiles * (p.size + SPACING) - SPACING + (p.extra ?? 0) * p.size + 2 * END
 	return {
 		profile,
-		frontIndex: 7, // hrana P3 → T je přední plocha se jménem
+		frontIndex, // hrana od konce oblouku u P3 k T je přední plocha se jménem
+		slot: [slotStart, slotEnd], // čelní stěny drážku uzavřou spojnicí těchto bodů
 		corner: shift(C),
-		front: { from: shift(T), to: shift(P3), width: Math.hypot(P3[0] - T[0], P3[1] - T[1]) },
+		front: {
+			from: frontBottom,
+			to: frontTop,
+			width: Math.hypot(frontTop[0] - frontBottom[0], frontTop[1] - frontBottom[1]),
+		},
 		length,
 		depth: B0[0] - F[0],
 		height: S[1],
