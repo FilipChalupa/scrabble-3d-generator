@@ -31,6 +31,7 @@ Screenshoty se generují příkazem `npm run screenshots`.
 - sdílení nastavení odkazem (tlačítko „Sdílet nastavení“)
 - tisk celé sady (i víc sad najednou), nebo jen vybraných kamenů – náhrada ztracených či doplnění sady
 - rozmístění kamenů na podložky podle tiskárny (Bambu Lab, Prusa, Creality, vlastní rozměr)
+- **stojánky na kameny** podle rozměru kamenů, volitelně se jménem hráče vyrytým na přední ploše (čte ho hráč) – náhled s kameny v drážce, export všech stojánků rozmístěných na podložky
 - volitelný tisk lícem dolů (hladký líc z texturované / hladké podložky), náhled jde otočit a ukázat spodek
 - export:
   - jednotlivý kámen nebo celá sada v ZIPu
@@ -101,6 +102,7 @@ Knihovny ([three.js](https://threejs.org/), [opentype.js](https://opentype.js.or
 | `src/preview.js`                        | 3D náhled (three.js)                                              |
 | `src/worker.js`, `src/worker-client.js` | Web Worker, který staví kameny a exportuje mimo hlavní vlákno     |
 | `src/geometry.js`                       | převod glyfů na obrysy, sjednocení a vytažení do uzavřené 3D sítě |
+| `src/rack-shape.js`, `src/rack.js`      | rozměry a síť stojánku na kameny se jménem                        |
 | `src/export.js`                         | zápis binárního STL a 3MF                                         |
 | `src/presets.js`                        | rozložení písmen, fonty, tiskárny                                 |
 | `src/i18n.js`                           | překlady rozhraní (čeština, angličtina)                           |
@@ -123,6 +125,8 @@ A small web app that generates **Scrabble tiles as 3D models** for 3D printing �
 - Three lettering styles: **engraved** (one colour), **flush inlay** (two colours, needs AMS / MMU) and **raised**
   (two colours even on a single-extruder printer – just add a filament change at the layer the tips tell you).
 - Adjustable tile size, corner radius, top-edge chamfer, letter and point value placement, an optional mark on the bottom.
+- **Tile racks** sized to your tiles, optionally with the player's name engraved on the front face (facing the player);
+  the preview shows tiles standing in the slot and all racks are exported laid out on plates.
 - Tiles are laid out on plates for your printer; print a whole set, several sets, or only selected tiles to replace lost ones.
 - Exports `STL` and `3MF`. In the 3MF every tile is its own object made of a _Tile_ and a _Letters_ part,
   so you can assign filaments and move or delete single tiles in PrusaSlicer, Bambu Studio or OrcaSlicer.

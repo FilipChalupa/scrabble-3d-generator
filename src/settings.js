@@ -98,6 +98,17 @@ export const GROUPS = [
 		],
 	},
 	{
+		id: 'rack',
+		advanced: true,
+		fields: [
+			{ id: 'rackCount', type: 'number', min: 1, max: 12, step: 1, def: 4 },
+			{ id: 'rackNames', type: 'text', help: true, def: '' },
+			{ id: 'rackTiles', type: 'number', min: 1, max: 12, step: 1, def: 7 },
+			{ id: 'rackExtra', type: 'number', unit: '%', min: 0, max: 150, step: 5, def: 70, help: true },
+			{ id: 'rackNameDepth', type: 'number', unit: 'mm', min: 0.2, max: 2, step: 0.04, def: 0.6, when: (s) => rackNames(s).length > 0 },
+		],
+	},
+	{
 		id: 'advanced',
 		advanced: true,
 		fields: [
@@ -110,7 +121,13 @@ export const GROUPS = [
 
 export const FIELDS = GROUPS.flatMap((g) => g.fields)
 const VALUE_FIELDS = FIELDS.filter((f) => 'def' in f)
-const PERCENT = new Set(FIELDS.filter((f) => f.unit === '%').map((f) => f.id))
+// Procentní pole kamene (stojánky mají vlastní parametry v rackParams).
+const PERCENT = new Set(
+	GROUPS.filter((g) => g.id !== 'rack')
+		.flatMap((g) => g.fields)
+		.filter((f) => f.unit === '%')
+		.map((f) => f.id),
+)
 
 export function defaults() {
 	return { ...Object.fromEntries(VALUE_FIELDS.map((f) => [f.id, f.def])), selection: {}, lang: '' }
@@ -207,6 +224,29 @@ export function saveSettings(storage, s) {
 export const selectionMode = (s) => s.printMode === 'selection'
 export const effectiveFaceDown = (s) => s.faceDown && s.style !== 'raised'
 export const hasMark = (s) => s.markText.trim() !== ''
+
+// Jména hráčů oddělená čárkou nebo středníkem.
+export const rackNames = (s) =>
+	s.rackNames
+		.split(/[,;]/)
+		.map((n) => n.trim())
+		.filter(Boolean)
+
+// Stojánky k tisku: tolik, kolik je zadáno (nejméně jeden na každé jméno); zbylé jsou bez jména.
+export function racks(s) {
+	const names = rackNames(s)
+	return Array.from({ length: Math.max(s.rackCount, names.length) }, (_, i) => names[i] || '')
+}
+
+// Parametry pro rack.js.
+export const rackParams = (s) => ({
+	size: s.size,
+	thickness: s.thickness,
+	tiles: s.rackTiles,
+	extra: s.rackExtra / 100,
+	nameDepth: s.rackNameDepth,
+	curveSegments: s.curveSegments,
+})
 
 export function bedSize(s) {
 	if (s.bed === 'custom') return { x: s.bedX, y: s.bedY }

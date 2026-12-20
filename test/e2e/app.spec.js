@@ -171,3 +171,36 @@ test('zapuštěná písmena: tip k vrstvám a varování na tenké tahy patkové
 	await page.selectOption('[name=font]', 'dejavu-serif')
 	await expect(warnings(page).filter({ hasText: 'Tahy užší' })).toHaveCount(1)
 })
+
+test('stojánky se jmény: náhled, upozornění a export', async ({ page }) => {
+	const errors = await openApp(page)
+	await (await field(page, 'rackNames')).fill('Jana, Šárka')
+	await page.click('[data-view=rack]')
+	await expect(page.locator('#summary')).toHaveText('4 stojánky · 1 podložka')
+	await expect(page.locator('#plate-select option')).toHaveText([
+		'Stojánek 1: Jana',
+		'Stojánek 2: Šárka',
+		'Stojánek 3: bez jména',
+		'Stojánek 4: bez jména',
+	])
+	await expect(page.locator('#dl-set')).toBeHidden()
+	await expect(page.locator('#flip')).toBeHidden()
+	await expect(page.locator('#hint li').filter({ hasText: 'vyryté do šikmé přední plochy' })).toHaveCount(1)
+	await expect(warnings(page)).toHaveCount(0)
+
+	const zip = await downloadZip(page, '#dl-racks')
+	expect(zip.name).toBe('stojanky.zip')
+	expect(Object.keys(zip.files).sort()).toEqual(['README.txt', 'stojanky-01.3mf', 'stojanky-01.stl'])
+	const model = strFromU8(unzipSync(zip.files['stojanky-01.3mf'])['3D/3dmodel.model'])
+	expect(model.match(/<item /g)).toHaveLength(4)
+	expect(model).toContain('name="Šárka"')
+	expect(strFromU8(zip.files['README.txt'])).toContain('stojanky-01: Jana, Šárka, bez jména, bez jména')
+
+	// Na menší podložku se celý stojánek nevejde.
+	await setNumber(page, 'rackTiles', 9)
+	await page.selectOption('[name=bed]', '1')
+	await expect(warnings(page).filter({ hasText: 'vejde jen' })).toHaveCount(1)
+	await page.click('[data-view=tile]')
+	await expect(page.locator('#dl-set')).toBeVisible()
+	expect(errors).toEqual([])
+})

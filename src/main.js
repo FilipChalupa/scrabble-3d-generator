@@ -11,9 +11,13 @@ import {
 	effectiveFaceDown,
 	bedSize,
 	geometryParams,
+	racks,
+	rackParams,
+	BED_MARGIN,
 } from './settings.js'
+import { rackShape, tilePoses, rackPlates } from './rack-shape.js'
 import { tileKey, tileList, selectedCount, expandedTiles, plates, fileSafe } from './tiles.js'
-import { slicerTips, letterName } from './tips.js'
+import { slicerTips, rackTips, letterName } from './tips.js'
 import { createForm } from './form.js'
 import { createPreview, trisToGeometry } from './preview.js'
 import { createWorkerClient } from './worker-client.js'
@@ -28,6 +32,7 @@ const saveSettings = () => storeSettings(localStorage, settings)
 let view = 'tile'
 let selected = 0
 let plateIndex = 0
+let rackIndex = 0
 let userFlip = false
 
 // ---------- Stavový řádek ----------
@@ -154,6 +159,37 @@ async function ensureTiles(items) {
 	return true
 }
 
+// Náhledové sítě stojánků podle jména.
+let rackCache = new Map()
+let rackCacheKey = ''
+
+const rackKey = () => JSON.stringify(rackParams(settings)) + fontKey
+const rackReady = (name) => rackKey() === rackCacheKey && rackCache.has(name)
+
+async function ensureRack(name) {
+	const key = rackKey()
+	if (key !== rackCacheKey) {
+		for (const c of rackCache.values()) {
+			c.geo.body.dispose()
+			c.geo.accent.dispose()
+		}
+		rackCache = new Map()
+		rackCacheKey = key
+	}
+	if (rackCache.has(name)) return true
+	const built = await call('rack', { params: rackParams(settings), name })
+	if (key !== rackCacheKey) return false
+	rackCache.set(name, { ...built, geo: { body: trisToGeometry(built.body), accent: trisToGeometry(built.accent) } })
+	return true
+}
+
+// Kameny, které se v náhledu postaví do stojánku (první písmena sady, bez žolíku).
+function rackSampleTiles() {
+	const letters = tileList(settings).filter((tile) => tile.letter !== '_')
+	if (!letters.length) return []
+	return Array.from({ length: settings.rackTiles }, (_, i) => letters[i % letters.length])
+}
+
 // ---------- Náhled ----------
 
 const preview = createPreview($('viewer'))
@@ -161,7 +197,17 @@ const preview = createPreview($('viewer'))
 function drawScene() {
 	preview.setColors(settings.bodyColor, settings.letterColor)
 	const cached = (tile) => tileCache.get(tileKey(tile))
-	if (view === 'tile') {
+	if (view === 'rack') {
+		const rack = rackCache.get(racks(settings)[rackIndex] ?? '')
+		const shape = rackShape(rackParams(settings))
+		const poses = tilePoses(shape, rackParams(settings))
+		const items = rack ? [{ geo: rack.geo, x: 0, y: 0 }] : []
+		rackSampleTiles().forEach((tile, i) => {
+			const c = cached(tile)
+			if (c) items.push({ geo: c.geo, ...poses[i] })
+		})
+		preview.show(items, { size: shape.length * 0.6 })
+	} else if (view === 'tile') {
 		const tile = tileList(settings)[selected]
 		preview.show(tile && cached(tile) ? [{ geo: cached(tile).geo, x: 0, y: 0 }] : [], { size: settings.size })
 	} else {
@@ -176,6 +222,12 @@ function drawScene() {
 
 // Na podložce se kameny ukazují tak, jak se tisknou; „Otočit“ to vždy převrátí.
 function applyFlip() {
+	$('flip').hidden = view === 'rack'
+	if (view === 'rack') {
+		preview.setFlip(false, 0)
+		$('view-note').textContent = ''
+		return
+	}
 	const asPrinted = view === 'plate' && effectiveFaceDown(settings)
 	const flipped = userFlip !== asPrinted
 	preview.setFlip(flipped, settings.thickness + (settings.style === 'raised' ? settings.height : 0))
@@ -189,6 +241,18 @@ async function redraw() {
 	if (!fontKey) return
 	const seq = ++drawSeq
 	try {
+		if (view === 'rack') {
+			const names = racks(settings)
+			const name = names[rackIndex] ?? ''
+			if (!rackReady(name)) setStatus(t('status.generating'))
+			if (!(await ensureRack(name)) || seq !== drawSeq) return
+			if (!(await ensureTiles(rackSampleTiles())) || seq !== drawSeq) return
+			drawScene()
+			for (const name of names) if (!(await ensureRack(name)) || seq !== drawSeq) return
+			renderTips()
+			clearBusyStatus()
+			return
+		}
 		// Nejdřív to, co je vidět, pak zbytek sady kvůli upozorněním.
 		const visible = view === 'tile' ? tileList(settings).slice(selected, selected + 1) : plates(settings)[plateIndex] || []
 		if (visible.some((tile) => !tileCache.has(tileKey(tile)))) setStatus(t('status.generating'))
@@ -282,6 +346,23 @@ function renderTileList() {
 }
 
 function renderSummary() {
+	const isRack = view === 'rack'
+	$('dl-racks').hidden = !isRack
+	$('dl-tile').hidden = isRack
+	$('dl-set').hidden = isRack
+	if (isRack) {
+		const names = racks(settings)
+		const n = rackLayout().length
+		$('summary').textContent = `${count(names.length, 'n.racks')} · ${count(n, 'n.plates')}`
+		const sel = $('plate-select')
+		if (rackIndex >= names.length) rackIndex = 0
+		sel.replaceChildren(...names.map((name, i) => new Option(t('ui.rackOf', { i: i + 1, name: name || t('ui.noName') }), String(i))))
+		sel.value = String(rackIndex)
+		sel.hidden = names.length < 2
+		sel.setAttribute('aria-label', t('ui.rackSelect'))
+		return
+	}
+	$('plate-select').setAttribute('aria-label', t('ui.plateSelect'))
 	const total = expandedTiles(settings).length
 	const n = plates(settings).length
 	$('summary').textContent = `${selectionMode(settings) ? `${t('ui.selected')} ` : ''}${count(total, 'n.tiles')} · ${count(n, 'n.plates')}`
@@ -296,13 +377,24 @@ function renderSummary() {
 	sel.hidden = view !== 'plate' || n < 2
 }
 
-const currentTips = () =>
-	slicerTips(
+const rackLayout = () => rackPlates(racks(settings).length, rackShape(rackParams(settings)), bedSize(settings), BED_MARGIN, settings.gap)
+
+const currentRackTips = () =>
+	rackTips(
 		settings,
-		tileList(settings)
-			.map((tile) => ({ tile, info: tileCache.get(tileKey(tile)) }))
-			.filter((b) => b.info),
+		rackShape(rackParams(settings)),
+		[...rackCache.values()].filter((r) => racks(settings).includes(r.name)),
 	)
+
+const currentTips = () =>
+	view === 'rack'
+		? currentRackTips()
+		: slicerTips(
+				settings,
+				tileList(settings)
+					.map((tile) => ({ tile, info: tileCache.get(tileKey(tile)) }))
+					.filter((b) => b.info),
+			)
 
 function renderTips() {
 	$('hint').replaceChildren(
@@ -427,6 +519,58 @@ function downloadSet(e) {
 	runExport(e.currentTarget, { groups, readme, zipName: `${t('file.set')}.zip` })
 }
 
+function downloadRacks(e) {
+	const names = racks(settings)
+	const shape = rackShape(rackParams(settings))
+	const groups = rackLayout().map((plate, i) => ({
+		prefix: `${t('file.racks')}-${String(i + 1).padStart(2, '0')}`,
+		placed: plate.map(({ index, x, y }) => ({ name: names[index], x, y })),
+	}))
+	const readme = [
+		`${t('app.title')} – https://github.com/FilipChalupa/scrabble-3d-generator`,
+		'',
+		`${t('readme.rack')}: ${+shape.length.toFixed(1)} × ${+shape.depth.toFixed(1)} × ${+shape.height.toFixed(1)} mm`,
+		`${t('readme.rackFor')}: ${count(settings.rackTiles, 'n.tiles')} ${settings.size} × ${settings.size} × ${settings.thickness} mm`,
+		'',
+		...groups.map((g) => `${g.prefix}: ${g.placed.map((p) => p.name || t('ui.noName')).join(', ')}`),
+		'',
+		t('readme.tips'),
+		...currentRackTips().map((tip) => `- ${tip.text}`),
+		'',
+	].join('\n')
+	const button = e.currentTarget
+	button.disabled = true
+	call(
+		'exportRacks',
+		{
+			groups,
+			params: rackParams(settings),
+			color: settings.bodyColor,
+			bed: bedSize(settings),
+			labels: {
+				rack: t('part.rack'),
+				noName: t('ui.noName'),
+				progressPlate: t('status.progressPlate'),
+				zipping: t('status.zipping'),
+			},
+			readme,
+			zipName: `${t('file.racks')}.zip`,
+		},
+		{ onProgress: (text) => setStatus(text) },
+	)
+		.then(({ name, data }) => {
+			download(data, name)
+			clearBusyStatus()
+		})
+		.catch((err) => {
+			console.error(err)
+			setStatus(t('status.exportError', { msg: err.message }), { error: true })
+		})
+		.finally(() => {
+			button.disabled = false
+		})
+}
+
 async function share() {
 	const url = new URL(location.href)
 	url.hash = shareHash(settings)
@@ -473,7 +617,8 @@ form.render()
 
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view))
 $('plate-select').addEventListener('change', (e) => {
-	plateIndex = Number(e.target.value)
+	if (view === 'rack') rackIndex = Number(e.target.value)
+	else plateIndex = Number(e.target.value)
 	redraw()
 })
 $('flip').addEventListener('click', () => {
@@ -482,6 +627,7 @@ $('flip').addEventListener('click', () => {
 })
 $('dl-tile').addEventListener('click', downloadTile)
 $('dl-set').addEventListener('click', downloadSet)
+$('dl-racks').addEventListener('click', downloadRacks)
 $('share').addEventListener('click', share)
 $('select-all').addEventListener('click', () => {
 	settings.selection = Object.fromEntries(tileList(settings).map((tile) => [tileKey(tile), tile.count]))

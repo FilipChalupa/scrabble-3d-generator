@@ -11,6 +11,7 @@ const cs = {
 	'g.letter': 'Písmeno',
 	'g.value': 'Bodová hodnota',
 	'g.mark': 'Značka na spodku',
+	'g.rack': 'Stojánky na kameny',
 	'g.print': 'Tisk',
 	'g.advanced': 'Další nastavení',
 
@@ -48,6 +49,13 @@ const cs = {
 	'f.markSize': 'Velikost',
 	'f.markRotate': 'Natočit o 45°',
 	'f.markDepth': 'Hloubka',
+	'f.rackCount': 'Počet stojánků',
+	'f.rackNames': 'Jména hráčů',
+	'h.rackNames': 'Oddělte čárkou, např. Jana, Petr, Babi. Stojánky navíc i při prázdném poli budou bez jména.',
+	'f.rackTiles': 'Kamenů na stojánku',
+	'f.rackExtra': 'Volné místo navíc',
+	'h.rackExtra': 'V procentech šířky kamene – aby šly kameny na stojánku posouvat a přeskládávat.',
+	'f.rackNameDepth': 'Hloubka jména',
 	'f.bed': 'Tiskárna',
 	'o.bed.custom': 'Vlastní rozměr',
 	'f.bedX': 'Podložka X',
@@ -63,6 +71,11 @@ const cs = {
 
 	'ui.tile': 'Kámen',
 	'ui.plate': 'Podložka',
+	'ui.rack': 'Stojánek',
+	'ui.rackOf': 'Stojánek {i}: {name}',
+	'ui.rackSelect': 'Stojánek',
+	'ui.noName': 'bez jména',
+	'ui.downloadRacks': 'Stáhnout stojánky (ZIP)',
 	'ui.flip': 'Otočit',
 	'ui.flipTitle': 'Otočit náhled a ukázat spodek kamene',
 	'ui.tiles': 'Kameny',
@@ -90,6 +103,7 @@ const cs = {
 
 	'n.tiles': ['kámen', 'kameny', 'kamenů'],
 	'n.plates': ['podložka', 'podložky', 'podložek'],
+	'n.racks': ['stojánek', 'stojánky', 'stojánků'],
 
 	'status.generating': 'Generuji…',
 	'status.loadingFont': 'Načítám písmo…',
@@ -127,20 +141,29 @@ const cs = {
 	'check.height': 'Výška písmen',
 	'check.depth': 'Hloubka písmen',
 	'check.mark': 'Hloubka značky',
+	'tip.rack':
+		'Stojánek se tiskne tak, jak leží na stole – spodkem na podložce, bez podpěr (vysoký je {h}). Drážka má proti tloušťce kamene vůli 0,6 mm a kameny se opírají se sklonem 15°.',
+	'tip.rackName': 'Jméno je vyryté do šikmé přední plochy, kterou vidí hráč. Pro kontrast ho po tisku zatřete barvou nebo voskovkou.',
+	'tip.rackTest': 'Než vytisknete všechny, vyzkoušejte jeden stojánek s několika vytištěnými kameny.',
+	'tip.rackLong': 'Stojánek je dlouhý {l}, na podložku se vejde jen {room}. Zmenšete počet kamenů na stojánku nebo velikost kamene.',
 
 	'file.set': 'scrabble-sada',
 	'file.plate': 'podlozka',
 	'file.blank': 'zolik',
 	'file.body': 'kamen',
 	'file.letters': 'pismena',
+	'file.racks': 'stojanky',
 	'part.body': 'Kámen',
 	'part.letters': 'Písmena',
+	'part.rack': 'Stojánek',
 	'readme.style': 'Provedení',
 	'readme.tile': 'Kámen',
 	'readme.faceDown': 'Tisk lícem dolů',
 	'readme.yes': 'ano',
 	'readme.no': 'ne',
 	'readme.tips': 'Tipy pro tisk:',
+	'readme.rack': 'Stojánek',
+	'readme.rackFor': 'Pro',
 }
 
 const en = {
@@ -154,6 +177,7 @@ const en = {
 	'g.letter': 'Letter',
 	'g.value': 'Point value',
 	'g.mark': 'Bottom mark',
+	'g.rack': 'Tile racks',
 	'g.print': 'Printing',
 	'g.advanced': 'More settings',
 
@@ -191,6 +215,13 @@ const en = {
 	'f.markSize': 'Size',
 	'f.markRotate': 'Rotate by 45°',
 	'f.markDepth': 'Depth',
+	'f.rackCount': 'Number of racks',
+	'f.rackNames': 'Player names',
+	'h.rackNames': 'Separate with commas, e.g. Jane, Peter, Grandma. Extra racks (or all, if empty) have no name.',
+	'f.rackTiles': 'Tiles per rack',
+	'f.rackExtra': 'Extra room',
+	'h.rackExtra': 'As a percentage of the tile width – room to slide and rearrange tiles on the rack.',
+	'f.rackNameDepth': 'Name depth',
 	'f.bed': 'Printer',
 	'o.bed.custom': 'Custom size',
 	'f.bedX': 'Bed X',
@@ -206,6 +237,11 @@ const en = {
 
 	'ui.tile': 'Tile',
 	'ui.plate': 'Plate',
+	'ui.rack': 'Rack',
+	'ui.rackOf': 'Rack {i}: {name}',
+	'ui.rackSelect': 'Rack',
+	'ui.noName': 'no name',
+	'ui.downloadRacks': 'Download racks (ZIP)',
 	'ui.flip': 'Flip',
 	'ui.flipTitle': 'Flip the preview to see the bottom of the tile',
 	'ui.tiles': 'Tiles',
@@ -233,6 +269,7 @@ const en = {
 
 	'n.tiles': ['tile', 'tiles'],
 	'n.plates': ['plate', 'plates'],
+	'n.racks': ['rack', 'racks'],
 
 	'status.generating': 'Generating…',
 	'status.loadingFont': 'Loading font…',
@@ -271,20 +308,29 @@ const en = {
 	'check.height': 'Letter height',
 	'check.depth': 'Letter depth',
 	'check.mark': 'Mark depth',
+	'tip.rack':
+		'The rack prints the way it sits on the table – bottom down, no supports ({h} tall). The slot is 0.6 mm wider than the tile and the tiles lean back at 15°.',
+	'tip.rackName': 'The name is engraved into the sloped front face the player sees. Rub paint or wax into it after printing for contrast.',
+	'tip.rackTest': 'Before printing all of them, test one rack with a few printed tiles.',
+	'tip.rackLong': 'The rack is {l} long but only {room} fits on the bed. Use fewer tiles per rack or smaller tiles.',
 
 	'file.set': 'scrabble-set',
 	'file.plate': 'plate',
 	'file.blank': 'blank',
 	'file.body': 'tile',
 	'file.letters': 'letters',
+	'file.racks': 'racks',
 	'part.body': 'Tile',
 	'part.letters': 'Letters',
+	'part.rack': 'Rack',
 	'readme.style': 'Style',
 	'readme.tile': 'Tile',
 	'readme.faceDown': 'Printed face down',
 	'readme.yes': 'yes',
 	'readme.no': 'no',
 	'readme.tips': 'Printing tips:',
+	'readme.rack': 'Rack',
+	'readme.rackFor': 'For',
 }
 
 export const LANGUAGES = { cs: { name: 'Čeština', dict: cs }, en: { name: 'English', dict: en } }

@@ -65,15 +65,17 @@ export function createPreview(el) {
 			accentMat.color.set(letters)
 		},
 
-		// items: [{ geo: { body, accent }, x, y }]; bed: { x, y } pro podložku, jinak null.
+		// items: [{ geo: { body, accent }, x, y, z?, rx? (natočení kolem osy x) }]; bed: { x, y } pro podložku, jinak null.
 		show(items, { size, bed }) {
 			content.clear()
 			bedGroup.clear()
-			for (const { geo, x, y } of items) {
+			for (const { geo, x, y, z = 0, rx = 0 } of items) {
 				const body = new THREE.Mesh(geo.body, bodyMat)
 				const accent = new THREE.Mesh(geo.accent, accentMat)
-				body.position.set(x, y, 0)
-				accent.position.set(x, y, 0)
+				for (const m of [body, accent]) {
+					m.position.set(x, y, z)
+					m.rotation.x = rx
+				}
 				content.add(body, accent)
 			}
 			if (bed) {

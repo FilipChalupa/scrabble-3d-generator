@@ -3,6 +3,7 @@
 
 import { opentype } from './deps.js'
 import { layoutTile, buildTile } from './geometry.js'
+import { rackShape, layoutName, buildRack } from './rack.js'
 import { placeTris, concatTris, toSTL, to3MF, zip } from './export.js'
 
 let font = null
@@ -46,6 +47,30 @@ function getTile(params, letter, value) {
 		cache.set(k, t)
 	}
 	return t
+}
+
+let rackCache = new Map()
+let rackCacheKey = ''
+
+function getRack(params, name) {
+	const key = JSON.stringify(params) + fontKey
+	if (key !== rackCacheKey) {
+		rackCache = new Map()
+		rackCacheKey = key
+	}
+	let r = rackCache.get(name)
+	if (!r) {
+		const shape = rackShape(params)
+		const built = buildRack(shape, layoutName(font, name, shape, params), params)
+		r = {
+			body: Float32Array.from(built.body),
+			accent: Float32Array.from(built.accent),
+			missing: missingChars(name),
+		}
+		r.single = concatTris([r.body, r.accent])
+		rackCache.set(name, r)
+	}
+	return r
 }
 
 // Soubory pro skupinu kamenů rozmístěných na pozicích x, y (střed podložky = 0, 0).
@@ -127,6 +152,30 @@ const handlers = {
 		})
 	},
 
+	rack({ params, name }) {
+		const r = getRack(params, name)
+		return { name, missing: r.missing, body: r.body.slice(), accent: r.accent.slice() }
+	},
+
+	// groups: [{ prefix, placed: [{ name, x, y }] }]
+	exportRacks({ groups, params, color, bed, labels, readme, zipName }, progress) {
+		const files = {}
+		groups.forEach((g, i) => {
+			if (groups.length > 1) progress(labels.progressPlate.replace('{i}', i + 1).replace('{n}', groups.length))
+			const kinds = [...new Set(g.placed.map((p) => p.name))]
+			const objects = kinds.map((name) => ({
+				name: name || labels.noName,
+				parts: [{ name: labels.rack, color, tris: getRack(params, name).single }],
+			}))
+			const items = g.placed.map((p) => ({ tile: kinds.indexOf(p.name), x: p.x + bed.x / 2, y: p.y + bed.y / 2, flipHeight: null }))
+			files[`${g.prefix}.stl`] = toSTL(concatTris(g.placed.map((p) => placeTris(getRack(params, p.name).single, p.x, p.y))), g.prefix)
+			files[`${g.prefix}.3mf`] = to3MF(objects, items, g.prefix)
+		})
+		if (readme) files['README.txt'] = new TextEncoder().encode(readme)
+		progress(labels.zipping)
+		return { name: zipName, data: zip(files) }
+	},
+
 	// groups: [{ prefix, placed: [{ letter, value, x, y }] }]
 	export({ groups, params, flip, colors, bed, labels, readme, zipName }, progress) {
 		const files = {}
@@ -144,6 +193,7 @@ const handlers = {
 
 function transferables(result) {
 	if (Array.isArray(result)) return result.flatMap((r) => [r.body.buffer, r.accent.buffer])
+	if (result?.body) return [result.body.buffer, result.accent.buffer]
 	if (result?.data) return [result.data.buffer]
 	return []
 }

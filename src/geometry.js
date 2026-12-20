@@ -145,7 +145,7 @@ export function textContours(font, text, size, curveSegments = 6) {
 	return contours.map((c) => cleanRing(c)).filter((c) => c.length >= 3 && Math.abs(signedArea(c)) > EPS)
 }
 
-function capHeight(font) {
+export function capHeight(font) {
 	const os2 = font.tables.os2
 	if (os2 && os2.sCapHeight) return os2.sCapHeight / font.unitsPerEm
 	const bb = font.charToGlyph('H').getBoundingBox()
@@ -374,7 +374,7 @@ function splitOnVertices(tri, pts) {
 
 const area2 = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
-function cap(out, polys, z, up) {
+export function cap(out, polys, z, up) {
 	for (const { outer, holes } of polys) {
 		const all = outer.concat(...holes)
 		const holeIndices = []
@@ -400,7 +400,7 @@ function cap(out, polys, z, up) {
 }
 
 // Stěny podél obrysu; plný materiál leží vlevo od směru obrysu.
-function walls(out, contour, z0, z1) {
+export function walls(out, contour, z0, z1) {
 	for (let i = 0; i < contour.length; i++) {
 		const [ax, ay] = contour[i]
 		const [bx, by] = contour[(i + 1) % contour.length]

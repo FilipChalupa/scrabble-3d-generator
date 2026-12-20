@@ -1,7 +1,7 @@
 // Tipy pro tisk a upozornění podle nastavení a vygenerovaných kamenů (čisté funkce).
 
 import { t, getLanguage } from './i18n.js'
-import { effectiveFaceDown, hasMark } from './settings.js'
+import { effectiveFaceDown, hasMark, rackNames, bedSize, BED_MARGIN } from './settings.js'
 
 export const mm = (v) => `${(+v.toFixed(2)).toLocaleString(getLanguage())} mm`
 
@@ -59,5 +59,18 @@ export function slicerTips(s, built = []) {
 	}
 
 	if (hasMark(s) && !faceDown) tip(t('tip.mark'))
+	return tips
+}
+
+// Tipy ke stojánkům. built: [{ name, missing: [] }] pro stojánky, které už worker postavil.
+export function rackTips(s, shape, built = []) {
+	const tips = []
+	const missing = [...new Set(built.flatMap((b) => b.missing))]
+	if (missing.length) tips.push({ text: t('tip.missing', { chars: missing.join(' ') }), warn: true })
+	const room = bedSize(s).x - 2 * BED_MARGIN
+	if (shape.length > room) tips.push({ text: t('tip.rackLong', { l: mm(shape.length), room: mm(room) }), warn: true })
+	tips.push({ text: t('tip.rack', { h: mm(shape.height) }) })
+	if (rackNames(s).length) tips.push({ text: t('tip.rackName') })
+	tips.push({ text: t('tip.rackTest') })
 	return tips
 }
