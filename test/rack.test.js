@@ -10,7 +10,7 @@ import { defaults, racks, rackParams, BED_MARGIN } from '../src/settings.js'
 
 const fonts = Object.fromEntries(FONTS.map((f) => [f.id, opentype.parse(readFileSync(new URL(`../${f.url}`, import.meta.url)).buffer)]))
 
-const PARAMS = { size: 20, thickness: 4, tiles: 7, extra: 0.7, nameDepth: 0.6, curveSegments: 4 }
+const PARAMS = { size: 20, thickness: 4, bottomChamfer: 0.4, tiles: 7, extra: 0.7, nameDepth: 0.6, curveSegments: 4 }
 
 // Každá hrana sdílená právě dvěma trojúhelníky v opačném směru, objem kladný.
 function assertSolid(tris, label) {
@@ -64,7 +64,11 @@ test('profil je jednoduchý mnohoúhelník a výchozí stojánek se vejde na A1 
 	const shape = rackShape(rackParams(defaults()))
 	assert.ok(signedArea(shape.profile) > 0)
 	assert.ok(shape.length <= 180 - 2 * BED_MARGIN, `délka ${shape.length}`)
-	assert.ok(Math.abs(shape.profile[0][0] + shape.profile[1][0]) < 1e-9, 'vycentrovaný v y')
+	const ys = shape.profile.map(([y]) => y)
+	assert.ok(Math.abs(Math.min(...ys) + Math.max(...ys)) < 1e-9, 'vycentrovaný v y')
+	// Spodní plocha je o zkosení užší než stojánek.
+	const bottom = shape.profile.filter(([, z]) => z === 0).map(([y]) => y)
+	assert.ok(Math.abs(Math.max(...bottom) - Math.min(...bottom) - (shape.depth - 0.8)) < 1e-9, 'zkosení dole')
 	assert.ok(shape.profile.every(([, z]) => z >= 0))
 })
 

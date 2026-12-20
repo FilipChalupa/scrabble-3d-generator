@@ -59,7 +59,7 @@ export function slicerTips(s, built = []) {
 		}
 	}
 
-	if (hasMark(s) && !faceDown) tip(t('tip.mark'))
+	if (hasMark(s) && !faceDown) tip(t('tip.mark', { lh: mm(lh) }))
 
 	const tighter = tighterGap(s)
 	if (tighter) {

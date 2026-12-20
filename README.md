@@ -22,10 +22,10 @@ Screenshoty se generují příkazem `npm run screenshots`.
   - **vyrytá** – jedna barva, písmena jsou prohlubně v kameni
   - **zapuštěná v rovině** – dvoubarevný tisk (AMS / MMU), povrch kamene je hladký
   - **vystouplá** – písmena vystupují nad povrch
-- nastavitelné rozměry kamene, zaoblení rohů, zkosení horní hrany, velikost a posun písmene i bodové hodnoty
+- nastavitelné rozměry kamene, zaoblení rohů, zkosení horní i spodní hrany (proti rozlití první vrstvy), velikost a posun písmene i bodové hodnoty
 - volitelná nula na žolíku, aby byl poznat vršek kamene
 - značka vyrytá na spodku kamene (iniciály, symbol) pro odlišení sad
-- tipy pro slicer: kam vložit výměnu filamentu, žehlení, kontrola násobků výšky vrstvy
+- tipy pro slicer: kam vložit výměnu filamentu, žehlení, kontrola násobků výšky vrstvy, menší mezera mezi kameny, když ušetří podložku
 - přibalené fonty s diakritikou (DejaVu, Liberation) nebo vlastní TTF/OTF/WOFF (zapamatuje se)
 - upozornění na znaky, které font neobsahuje, a na písmena přesahující okraj kamene
 - sdílení nastavení odkazem (tlačítko „Sdílet nastavení“)
@@ -124,7 +124,7 @@ A small web app that generates **Scrabble tiles as 3D models** for 3D printing �
 - Letter distributions for English, Czech, Slovak, German and Polish, or your own list (`letter points count`, `_` = blank).
 - Three lettering styles: **engraved** (one colour), **flush inlay** (two colours, needs AMS / MMU) and **raised**
   (two colours even on a single-extruder printer – just add a filament change at the layer the tips tell you).
-- Adjustable tile size, corner radius, top-edge chamfer, letter and point value placement, an optional mark on the bottom.
+- Adjustable tile size, corner radius, top and bottom edge chamfers (the bottom one offsets elephant foot), letter and point value placement, an optional mark on the bottom.
 - **Tile racks** sized to your tiles, optionally with the player's name engraved on the front face (facing the player);
   the preview shows tiles standing in the slot and all racks are exported laid out on plates.
 - Tiles are laid out on plates for your printer; print a whole set, several sets, or only selected tiles to replace lost ones.

@@ -521,18 +521,21 @@ export function buildTile(layout, p) {
 	const c = Math.max(0, Math.min(p.chamfer ?? 0, T - d - 0.4, p.size / 4))
 	const r = Math.min(p.radius, p.size / 2 - 0.01)
 	const top = c > 0 ? oriented(roundedRect(p.size - 2 * c, r >= 0.01 ? Math.max(r - c, 0.05) : 0), true) : outline
-	const margin = Math.max(p.edgeMargin, c + 0.3)
+	// Zkosení spodní hrany proti rozlití první vrstvy (elephant foot): spodní plocha je o cb menší.
+	const cb = Math.max(0, Math.min(p.bottomChamfer ?? 0, T - c - d - 0.2, p.size / 4))
+	const base = cb > 0 ? oriented(roundedRect(p.size - 2 * cb, r >= 0.01 ? Math.max(r - cb, 0.05) : 0), true) : outline
+	const margin = Math.max(p.edgeMargin, c + 0.3, cb + 0.3)
 	const clip = roundedRect(p.size - 2 * margin, Math.max(0, p.radius - margin))
 	const { letters, rest } = regions(top, layout, clip)
 	// Úzké tahy písmen a úzké mezery mezi nimi (jen když je zadaná šířka extruze).
 	const thin = p.lineWidth ? { strokes: thinLength(letters, p.lineWidth), gaps: thinLength(rest, p.lineWidth) } : null
-	const outlinePoly = [{ outer: outline, holes: [] }]
+	const basePoly = [{ outer: base, holes: [] }]
 	const markDepth = Math.min(p.markDepth ?? 0.4, (p.style === 'raised' ? T : T - d) - 0.6)
-	const mark = layout.mark?.length && markDepth > 0.05 ? regions(outline, { letter: layout.mark, value: [] }, clip) : null
+	const mark = layout.mark?.length && markDepth > 0.05 ? regions(base, { letter: layout.mark, value: [] }, clip) : null
 
 	// Spodní strana kamene, případně s vyrytou značkou.
 	const bottom = (out) => {
-		if (!mark) return cap(out, outlinePoly, 0, false)
+		if (!mark) return cap(out, basePoly, 0, false)
 		cap(out, mark.rest, 0, false)
 		mark.rest.forEach((r, i) => {
 			if (i > 0) walls(out, r.outer, 0, markDepth)
@@ -543,9 +546,10 @@ export function buildTile(layout, p) {
 	// První oblast doplňku je samotný obrys kamene – jeho stěny tvoří vnější plášť.
 	const restInner = rest.map((r, i) => (i === 0 ? { outer: null, holes: r.holes } : r))
 
-	// Boční plášť včetně případného zkosení.
+	// Boční plášť včetně případných zkosení dole a nahoře.
 	const sides = (out) => {
-		walls(out, outline, 0, T - c)
+		if (cb > 0) band(out, base, outline, 0, cb)
+		walls(out, outline, cb, T - c)
 		if (c > 0) band(out, outline, top, T - c, T)
 	}
 

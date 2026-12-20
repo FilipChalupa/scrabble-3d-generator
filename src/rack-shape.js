@@ -22,6 +22,15 @@ export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k]
 const ROUND = { backTop: 1.5, supportTop: 1, lipInner: 0.6, lipOuter: 1 }
 const ARC_SEGMENTS = 6
 
+// Nahradí roh V (mezi A a B) zkosením o délce c na obou stranách.
+function bevel(A, V, B, c) {
+	const toward = (Q) => {
+		const l = Math.hypot(Q[0] - V[0], Q[1] - V[1])
+		return add(V, [(Q[0] - V[0]) / l, (Q[1] - V[1]) / l], c)
+	}
+	return [toward(A), toward(B)]
+}
+
 // Nahradí roh V (mezi A a B) obloukem o poloměru r; vrací body oblouku ve směru obrysu.
 function fillet(A, V, B, r) {
 	const unit = (q) => {
@@ -70,13 +79,19 @@ export function rackShape(p) {
 	const shift = (q) => [q[0] + dy, q[1]]
 	const raw = [F, B0, B1, S, C, P1, P2, P3, T]
 	const radius = [0, 0, ROUND.backTop, ROUND.supportTop, 0, 0, ROUND.lipInner, ROUND.lipOuter, 0]
+	// Zkosení dolních podélných hran proti rozlití první vrstvy (jako u kamenů).
+	const cb = Math.max(0, Math.min(p.bottomChamfer ?? 0, TOE - 0.2))
+	const chamfer = [cb, cb, 0, 0, 0, 0, 0, 0, 0]
 	const profile = []
 	let frontIndex = 0
 	let slotStart = 0
 	let slotEnd = 0
 	raw.forEach((V, i) => {
 		const r = radius[i]
-		if (r > 0) profile.push(...fillet(raw[(i + raw.length - 1) % raw.length], V, raw[(i + 1) % raw.length], r).map(shift))
+		const prev = raw[(i + raw.length - 1) % raw.length]
+		const next = raw[(i + 1) % raw.length]
+		if (r > 0) profile.push(...fillet(prev, V, next, r).map(shift))
+		else if (chamfer[i] > 0) profile.push(...bevel(prev, V, next, chamfer[i]).map(shift))
 		else profile.push(shift(V))
 		if (V === P3) frontIndex = profile.length - 1 // přední plocha začíná koncem oblouku u P3
 		if (V === S) slotStart = profile.length - 1 // drážka: od konce oblouku u S…

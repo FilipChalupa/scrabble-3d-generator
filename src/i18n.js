@@ -30,6 +30,9 @@ const cs = {
 	'f.thickness': 'Tloušťka',
 	'f.radius': 'Zaoblení rohů',
 	'f.chamfer': 'Zkosení horní hrany',
+	'f.bottomChamfer': 'Zkosení spodní hrany',
+	'h.bottomChamfer':
+		'Vyrovná rozlití první vrstvy (elephant foot), aby kameny nebyly dole širší a nedrhly ve stojánku. Platí i pro stojánky.',
 	'f.style': 'Provedení',
 	'o.style.engraved': 'Vyrytá (jedna barva)',
 	'o.style.inlay': 'Zapuštěná v rovině (dvě barvy)',
@@ -136,7 +139,7 @@ const cs = {
 	'tip.faceUp': 'Tiskne se lícem nahoru: pro hladký povrch zapněte žehlení (ironing) horní vrstvy.',
 	'tip.layers': '{label} {v} není násobkem výšky vrstvy {lh} – doporučuji {rec}.',
 	'tip.mark':
-		'Značka na spodku leží na podložce a tiskne se jako krátké přemostění – stačí mělká (1–2 vrstvy) a jednoduchý tvar. V náhledu ji uvidíte tlačítkem „Otočit“.',
+		'Značka na spodku leží na podložce a nad ní se tiskne přemostění. Stačí jedna vrstva hloubky ({lh}) a jednoduchý tvar – hlubší prohlubeň může kolem sebe zvedat první vrstvu, takže se tam neotiskne vzor podložky. V náhledu ji uvidíte tlačítkem „Otočit“.',
 	'tip.gap': 'S mezerou mezi kameny {gap} (teď {cur}) se kameny vejdou na {n} místo {m} – nastavíte ji v Dalších nastaveních.',
 	'check.thickness': 'Tloušťka kamene',
 	'check.height': 'Výška písmen',
@@ -197,6 +200,9 @@ const en = {
 	'f.thickness': 'Thickness',
 	'f.radius': 'Corner radius',
 	'f.chamfer': 'Top edge chamfer',
+	'f.bottomChamfer': 'Bottom edge chamfer',
+	'h.bottomChamfer':
+		'Offsets the squished first layer (elephant foot) so tiles are not wider at the bottom and do not rub in the rack. Applies to racks too.',
 	'f.style': 'Style',
 	'o.style.engraved': 'Engraved (one colour)',
 	'o.style.inlay': 'Flush inlay (two colours)',
@@ -304,7 +310,7 @@ const en = {
 	'tip.faceUp': 'Printed face up: enable ironing of the top layer for a smooth surface.',
 	'tip.layers': '{label} {v} is not a multiple of the layer height {lh} – {rec} recommended.',
 	'tip.mark':
-		'The bottom mark sits on the bed and prints as a short bridge – keep it shallow (1–2 layers) and simple. Use “Flip” to see it in the preview.',
+		'The bottom mark sits on the bed with a bridge printed over it. One layer of depth ({lh}) and a simple shape are enough – a deeper recess can lift the first layer around it so the bed texture does not show there. Use “Flip” to see it in the preview.',
 	'tip.gap': 'With a {gap} gap between tiles (now {cur}) the tiles fit on {n} instead of {m} – set it under More settings.',
 	'check.thickness': 'Tile thickness',
 	'check.height': 'Letter height',

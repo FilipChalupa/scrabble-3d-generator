@@ -134,6 +134,37 @@ test('zkosení horní hrany funguje i s ostrými a velkými rohy', () => {
 	}
 })
 
+test('zkosení spodní hrany: uzavřené těleso, menší spodní plocha a menší objem', () => {
+	for (const style of ['engraved', 'raised', 'inlay']) {
+		for (const [radius, bottomChamfer, markText] of [
+			[1.5, 0.4, ''],
+			[0, 0.3, 'FC'],
+			[4, 1, '★'],
+		]) {
+			const p = { ...PARAMS, style, radius, bottomChamfer, markText }
+			const b = buildTile(layoutTile(fonts['dejavu-sans'], 'Ř', 4, p), p)
+			const label = `${style} r=${radius} cb=${bottomChamfer} ${markText}`
+			assertSolid(b.body.concat(b.accent), label)
+			if (b.parts) assertSolid(b.parts.body, `${label} (kámen)`)
+			// Body na spodní ploše leží uvnitř o zkosení menšího čtverce.
+			const tris = b.body
+			for (let i = 0; i < tris.length; i += 3) {
+				if (Math.abs(tris[i + 2]) < 1e-9) {
+					assert.ok(Math.max(Math.abs(tris[i]), Math.abs(tris[i + 1])) <= PARAMS.size / 2 - bottomChamfer + 1e-6, label)
+				}
+			}
+		}
+	}
+	const vol = (bottomChamfer) => {
+		const p = { ...PARAMS, style: 'engraved', bottomChamfer }
+		const b = buildTile(layoutTile(fonts['dejavu-sans'], 'A', 1, p), p)
+		return analyze(Float32Array.from(b.body.concat(b.accent))).volume
+	}
+	// Zkosení 0,4 mm po obvodu ubere zhruba 4 · 19 · 0,4² / 2 ≈ 6 mm³.
+	const diff = vol(0) - vol(0.4)
+	assert.ok(diff > 4 && diff < 8, `rozdíl objemu ${diff}`)
+})
+
 test('vyrytý kámen má menší objem než plný a vystouplý větší', () => {
 	const solid = 19 * 19 * 4
 	const vol = (style) => {

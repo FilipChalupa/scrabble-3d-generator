@@ -43,6 +43,7 @@ export const GROUPS = [
 			{ id: 'thickness', type: 'number', unit: 'mm', min: 1.5, max: 12, step: 0.1, def: 4 },
 			{ id: 'radius', type: 'number', unit: 'mm', min: 0, max: 6, step: 0.1, def: 1.5 },
 			{ id: 'chamfer', type: 'number', unit: 'mm', min: 0, max: 2, step: 0.1, def: 0.4 },
+			{ id: 'bottomChamfer', type: 'number', unit: 'mm', min: 0, max: 1, step: 0.1, def: 0.4, help: true },
 		],
 	},
 	{
@@ -94,7 +95,7 @@ export const GROUPS = [
 			{ id: 'markText', type: 'text', help: true, def: '' },
 			{ id: 'markSize', type: 'number', unit: '%', min: 10, max: 60, step: 1, def: 30, when: (s) => s.markText.trim() },
 			{ id: 'markRotate', type: 'checkbox', def: false, when: (s) => s.markText.trim() },
-			{ id: 'markDepth', type: 'number', unit: 'mm', min: 0.1, max: 2, step: 0.04, def: 0.4, when: (s) => s.markText.trim() },
+			{ id: 'markDepth', type: 'number', unit: 'mm', min: 0.1, max: 2, step: 0.04, def: 0.2, when: (s) => s.markText.trim() },
 		],
 	},
 	{
@@ -242,6 +243,7 @@ export function racks(s) {
 export const rackParams = (s) => ({
 	size: s.size,
 	thickness: s.thickness,
+	bottomChamfer: s.bottomChamfer,
 	tiles: s.rackTiles,
 	extra: s.rackExtra / 100,
 	nameDepth: s.rackNameDepth,
@@ -259,6 +261,7 @@ const GEOMETRY_KEYS = [
 	'thickness',
 	'radius',
 	'chamfer',
+	'bottomChamfer',
 	'depth',
 	'height',
 	'style',
