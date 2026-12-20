@@ -48,6 +48,23 @@ export function plates(s) {
 	return out
 }
 
+// Nejmenší mezera, kterou generátor sám navrhne (menší už se kameny při tisku slévají).
+export const GAP_MIN = 1
+
+// Vešly by se kameny s menší mezerou na méně podložek? Vrací největší takovou mezeru
+// (po 0,1 mm, nejméně GAP_MIN) a počty podložek, jinak null.
+export function tighterGap(s) {
+	const count = (gap) => plates({ ...s, gap }).length
+	const current = count(s.gap)
+	const best = count(GAP_MIN)
+	if (best >= current) return null
+	for (let tenths = Math.floor(s.gap * 10 + 1e-9); tenths >= GAP_MIN * 10; tenths--) {
+		const gap = tenths / 10
+		if (gap < s.gap && count(gap) === best) return { gap, plates: best, current }
+	}
+	return null
+}
+
 // Bezpečný název souboru: bez diakritiky a zvláštních znaků.
 export function fileSafe(text, blankName) {
 	if (text === '_') return blankName

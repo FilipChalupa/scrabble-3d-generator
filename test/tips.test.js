@@ -63,3 +63,11 @@ test('zapuštěná písmena: dvoubarevné vrstvy a varování na tenké tahy', (
 	assert.ok(w.some((x) => x.startsWith('Tahy užší') && x.includes('A') && !x.includes('M')))
 	assert.ok(w.some((x) => x.startsWith('Mezery užší') && x.includes('M')))
 })
+
+test('navrhne menší mezeru, když ušetří podložku', () => {
+	setLanguage('cs')
+	const mini = { ...defaults(), bed: '1' } // A1 mini, 20mm kameny: 7 × 7 na podložce → 3 podložky
+	assert.ok(texts(slicerTips(mini)).some((x) => x.includes('1,4 mm') && x.includes('2 podložky místo 3')))
+	assert.ok(!texts(slicerTips({ ...mini, gap: 1.4 })).some((x) => x.includes('místo')))
+	assert.ok(!texts(slicerTips(defaults())).some((x) => x.includes('místo'))) // velká podložka: 1 stačí
+})

@@ -137,6 +137,7 @@ const cs = {
 	'tip.layers': '{label} {v} není násobkem výšky vrstvy {lh} – doporučuji {rec}.',
 	'tip.mark':
 		'Značka na spodku leží na podložce a tiskne se jako krátké přemostění – stačí mělká (1–2 vrstvy) a jednoduchý tvar. V náhledu ji uvidíte tlačítkem „Otočit“.',
+	'tip.gap': 'S mezerou mezi kameny {gap} (teď {cur}) se kameny vejdou na {n} místo {m} – nastavíte ji v Dalších nastaveních.',
 	'check.thickness': 'Tloušťka kamene',
 	'check.height': 'Výška písmen',
 	'check.depth': 'Hloubka písmen',
@@ -304,6 +305,7 @@ const en = {
 	'tip.layers': '{label} {v} is not a multiple of the layer height {lh} – {rec} recommended.',
 	'tip.mark':
 		'The bottom mark sits on the bed and prints as a short bridge – keep it shallow (1–2 layers) and simple. Use “Flip” to see it in the preview.',
+	'tip.gap': 'With a {gap} gap between tiles (now {cur}) the tiles fit on {n} instead of {m} – set it under More settings.',
 	'check.thickness': 'Tile thickness',
 	'check.height': 'Letter height',
 	'check.depth': 'Letter depth',

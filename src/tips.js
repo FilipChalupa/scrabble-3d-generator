@@ -1,6 +1,7 @@
 // Tipy pro tisk a upozornění podle nastavení a vygenerovaných kamenů (čisté funkce).
 
-import { t, getLanguage } from './i18n.js'
+import { t, count, getLanguage } from './i18n.js'
+import { tighterGap } from './tiles.js'
 import { effectiveFaceDown, hasMark, rackNames, bedSize, BED_MARGIN } from './settings.js'
 
 export const mm = (v) => `${(+v.toFixed(2)).toLocaleString(getLanguage())} mm`
@@ -59,6 +60,11 @@ export function slicerTips(s, built = []) {
 	}
 
 	if (hasMark(s) && !faceDown) tip(t('tip.mark'))
+
+	const tighter = tighterGap(s)
+	if (tighter) {
+		tip(t('tip.gap', { gap: mm(tighter.gap), cur: mm(s.gap), n: count(tighter.plates, 'n.plates'), m: tighter.current }))
+	}
 	return tips
 }
 
