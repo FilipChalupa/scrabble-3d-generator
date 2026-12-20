@@ -39,7 +39,7 @@ export const GROUPS = [
 	{
 		id: 'size',
 		fields: [
-			{ id: 'size', type: 'number', unit: 'mm', min: 8, max: 50, step: 0.5, def: 19 },
+			{ id: 'size', type: 'number', unit: 'mm', min: 8, max: 50, step: 0.5, def: 20 },
 			{ id: 'thickness', type: 'number', unit: 'mm', min: 1.5, max: 12, step: 0.1, def: 4 },
 			{ id: 'radius', type: 'number', unit: 'mm', min: 0, max: 6, step: 0.1, def: 1.5 },
 			{ id: 'chamfer', type: 'number', unit: 'mm', min: 0, max: 2, step: 0.1, def: 0.4 },
