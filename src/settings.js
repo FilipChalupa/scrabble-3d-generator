@@ -102,7 +102,6 @@ export const GROUPS = [
 		id: 'rack',
 		advanced: true,
 		fields: [
-			{ id: 'rackCount', type: 'number', min: 1, max: 12, step: 1, def: 4 },
 			{ id: 'rackNames', type: 'text', help: true, def: '' },
 			{ id: 'rackTiles', type: 'number', min: 1, max: 12, step: 1, def: 7 },
 			{ id: 'rackExtra', type: 'number', unit: '%', min: 0, max: 150, step: 5, def: 70, help: true },
@@ -233,11 +232,8 @@ export const rackNames = (s) =>
 		.map((n) => n.trim())
 		.filter(Boolean)
 
-// Stojánky k tisku: tolik, kolik je zadáno (nejméně jeden na každé jméno); zbylé jsou bez jména.
-export function racks(s) {
-	const names = rackNames(s)
-	return Array.from({ length: Math.max(s.rackCount, names.length) }, (_, i) => names[i] || '')
-}
+// Stojánky k tisku: jeden na každé jméno a k tomu vždy právě jeden bez jména.
+export const racks = (s) => [...rackNames(s), '']
 
 // Parametry pro rack.js.
 export const rackParams = (s) => ({

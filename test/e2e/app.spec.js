@@ -176,13 +176,8 @@ test('stojánky se jmény: náhled, upozornění a export', async ({ page }) => 
 	const errors = await openApp(page)
 	await (await field(page, 'rackNames')).fill('Jana, Šárka')
 	await page.click('[data-view=rack]')
-	await expect(page.locator('#summary')).toHaveText('4 stojánky · 1 podložka')
-	await expect(page.locator('#plate-select option')).toHaveText([
-		'Stojánek 1: Jana',
-		'Stojánek 2: Šárka',
-		'Stojánek 3: bez jména',
-		'Stojánek 4: bez jména',
-	])
+	await expect(page.locator('#summary')).toHaveText('3 stojánky · 1 podložka')
+	await expect(page.locator('#plate-select option')).toHaveText(['Stojánek 1: Jana', 'Stojánek 2: Šárka', 'Stojánek 3: bez jména'])
 	await expect(page.locator('#dl-set')).toBeHidden()
 	await expect(page.locator('#flip')).toBeHidden()
 	await expect(page.locator('#hint li').filter({ hasText: 'vyryté do šikmé přední plochy' })).toHaveCount(1)
@@ -192,9 +187,9 @@ test('stojánky se jmény: náhled, upozornění a export', async ({ page }) => 
 	expect(zip.name).toBe('stojanky.zip')
 	expect(Object.keys(zip.files).sort()).toEqual(['README.txt', 'stojanky-01.3mf', 'stojanky-01.stl'])
 	const model = strFromU8(unzipSync(zip.files['stojanky-01.3mf'])['3D/3dmodel.model'])
-	expect(model.match(/<item /g)).toHaveLength(4)
+	expect(model.match(/<item /g)).toHaveLength(3)
 	expect(model).toContain('name="Šárka"')
-	expect(strFromU8(zip.files['README.txt'])).toContain('stojanky-01: Jana, Šárka, bez jména, bez jména')
+	expect(strFromU8(zip.files['README.txt'])).toContain('stojanky-01: Jana, Šárka, bez jména')
 
 	// Na menší podložku se celý stojánek nevejde.
 	await setNumber(page, 'rackTiles', 9)

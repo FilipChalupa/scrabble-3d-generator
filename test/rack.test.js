@@ -86,13 +86,11 @@ test('kameny stojí v drážce spodní hranou v jejím rohu', () => {
 	assert.ok(poses.at(-1).x + PARAMS.size / 2 < shape.length / 2)
 })
 
-test('počet stojánků a jména', () => {
+test('stojánek na každé jméno a jeden bez jména', () => {
 	const s = defaults()
-	assert.deepEqual(racks(s), ['', '', '', ''])
+	assert.deepEqual(racks(s), [''])
 	s.rackNames = ' Jana, Petr ;Babi,, '
 	assert.deepEqual(racks(s), ['Jana', 'Petr', 'Babi', ''])
-	s.rackCount = 2
-	assert.deepEqual(racks(s), ['Jana', 'Petr', 'Babi'])
 })
 
 test('rozmístění stojánků na podložky', () => {
