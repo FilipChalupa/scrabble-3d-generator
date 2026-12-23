@@ -97,7 +97,20 @@ async function setWorkerFont(payload) {
 	return true
 }
 
-async function loadFont(id) {
+let fontLoading = Promise.resolve()
+
+function loadFont(id) {
+	fontLoading = fetchFont(id)
+	return fontLoading
+}
+
+// Export může uživatel spustit dřív, než se font načte – počká na něj.
+const callWithFont = async (type, payload, options) => {
+	await fontLoading.catch(() => {})
+	return call(type, payload, options)
+}
+
+async function fetchFont(id) {
 	setStatus(t('status.loadingFont'))
 	try {
 		if (id === 'custom') {
@@ -460,7 +473,7 @@ function download(data, name) {
 async function runExport(button, payload) {
 	button.disabled = true
 	try {
-		const { name, data } = await call(
+		const { name, data } = await callWithFont(
 			'export',
 			{
 				...payload,
@@ -542,7 +555,7 @@ function downloadRacks(e) {
 	].join('\n')
 	const button = e.currentTarget
 	button.disabled = true
-	call(
+	callWithFont(
 		'exportRacks',
 		{
 			groups,

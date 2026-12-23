@@ -73,6 +73,25 @@ test('export celé sady obsahuje správné soubory pro všechna provedení', asy
 	}
 })
 
+test('export spuštěný před načtením fontu na font počká', async ({ page, context }) => {
+	// Font zadržíme, dokud se na stažení neklikne (context.route zachytí i požadavky z workerů).
+	let release
+	const clicked = new Promise((r) => (release = r))
+	let held = 0
+	await context.route('**/*.ttf', async (route) => {
+		held++
+		await clicked
+		await route.continue()
+	})
+	await openApp(page)
+	await expect.poll(() => held).toBeGreaterThan(0)
+	const download = page.waitForEvent('download')
+	await page.click('#dl-set')
+	await expect(page.locator('#dl-set')).toBeDisabled()
+	release()
+	expect((await download).suggestedFilename()).toBe('scrabble-sada.zip')
+})
+
 test('tisk jen vybraných kamenů se pamatuje', async ({ page }) => {
 	await openApp(page)
 	await page.selectOption('[name=printMode]', 'selection')
