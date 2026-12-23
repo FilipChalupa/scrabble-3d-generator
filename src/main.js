@@ -204,7 +204,7 @@ function drawScene() {
 		const items = rack ? [{ geo: rack.geo, x: 0, y: 0 }] : []
 		rackSampleTiles().forEach((tile, i) => {
 			const c = cached(tile)
-			if (c) items.push({ geo: c.geo, ...poses[i] })
+			if (c) items.push({ geo: c.geo, ...poses[i], ghost: true })
 		})
 		preview.show(items, { size: shape.length * 0.6 })
 	} else if (view === 'tile') {

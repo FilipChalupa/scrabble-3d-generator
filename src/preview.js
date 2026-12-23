@@ -3,6 +3,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
+const GHOST_OPACITY = 0.45
+
 export function trisToGeometry(tris) {
 	const g = new THREE.BufferGeometry()
 	g.setAttribute('position', new THREE.BufferAttribute(tris, 3))
@@ -30,6 +32,10 @@ export function createPreview(el) {
 
 	const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0 })
 	const accentMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1 })
+	// Ukázkové kameny ve stojánku: poloprůhledné, ať nesplývají se stojánkem.
+	const ghost = (mat) => Object.assign(mat.clone(), { transparent: true, opacity: GHOST_OPACITY })
+	const ghostBodyMat = ghost(bodyMat)
+	const ghostAccentMat = ghost(accentMat)
 	const content = new THREE.Group()
 	const bedGroup = new THREE.Group()
 	scene.add(content, bedGroup)
@@ -61,17 +67,18 @@ export function createPreview(el) {
 
 	return {
 		setColors(body, letters) {
-			bodyMat.color.set(body)
-			accentMat.color.set(letters)
+			for (const m of [bodyMat, ghostBodyMat]) m.color.set(body)
+			for (const m of [accentMat, ghostAccentMat]) m.color.set(letters)
 		},
 
-		// items: [{ geo: { body, accent }, x, y, z?, rx? (natočení kolem osy x) }]; bed: { x, y } pro podložku, jinak null.
+		// items: [{ geo: { body, accent }, x, y, z?, rx? (natočení kolem osy x), ghost? (poloprůhledně) }]; bed: { x, y } pro podložku, jinak null.
 		show(items, { size, bed }) {
 			content.clear()
 			bedGroup.clear()
-			for (const { geo, x, y, z = 0, rx = 0 } of items) {
-				const body = new THREE.Mesh(geo.body, bodyMat)
-				const accent = new THREE.Mesh(geo.accent, accentMat)
+			for (const { geo, x, y, z = 0, rx = 0, ghost = false } of items) {
+				const body = new THREE.Mesh(geo.body, ghost ? ghostBodyMat : bodyMat)
+				const accent = new THREE.Mesh(geo.accent, ghost ? ghostAccentMat : accentMat)
+				accent.renderOrder = 1 // písmena až po těle, jinak by je průhledné tělo překrylo
 				for (const m of [body, accent]) {
 					m.position.set(x, y, z)
 					m.rotation.x = rx
