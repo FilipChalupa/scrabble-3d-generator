@@ -51,6 +51,8 @@ function setStatus(text, { error = false, info = false } = {}) {
 	if (info) statusTimer = setTimeout(() => statusKind === 'info' && setStatus(''), 6000)
 }
 
+// Generování nepřepíše čerstvou informaci (např. že je odkaz ve schránce).
+const setGenerating = () => statusKind !== 'info' && setStatus(t('status.generating'))
 const clearBusyStatus = () => statusKind === 'busy' && setStatus('')
 
 // ---------- Worker a font ----------
@@ -244,7 +246,7 @@ async function redraw() {
 		if (view === 'rack') {
 			const names = racks(settings)
 			const name = names[rackIndex] ?? ''
-			if (!rackReady(name)) setStatus(t('status.generating'))
+			if (!rackReady(name)) setGenerating()
 			if (!(await ensureRack(name)) || seq !== drawSeq) return
 			if (!(await ensureTiles(rackSampleTiles())) || seq !== drawSeq) return
 			drawScene()
@@ -255,7 +257,7 @@ async function redraw() {
 		}
 		// Nejdřív to, co je vidět, pak zbytek sady kvůli upozorněním.
 		const visible = view === 'tile' ? tileList(settings).slice(selected, selected + 1) : plates(settings)[plateIndex] || []
-		if (visible.some((tile) => !tileCache.has(tileKey(tile)))) setStatus(t('status.generating'))
+		if (visible.some((tile) => !tileCache.has(tileKey(tile)))) setGenerating()
 		if (!(await ensureTiles(visible)) || seq !== drawSeq) return
 		drawScene()
 		if (!(await ensureTiles(tileList(settings))) || seq !== drawSeq) return

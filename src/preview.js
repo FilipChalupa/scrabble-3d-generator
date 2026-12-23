@@ -40,6 +40,11 @@ export function createPreview(el) {
 	const bedGroup = new THREE.Group()
 	scene.add(content, bedGroup)
 
+	// Kreslí se jen po změně, ať náhled v klidu nezatěžuje procesor a baterii.
+	let dirty = true
+	const invalidate = () => (dirty = true)
+	controls.addEventListener('change', invalidate)
+
 	let lastFrame = ''
 	function frame(w, h, key) {
 		if (key === lastFrame) return
@@ -58,10 +63,13 @@ export function createPreview(el) {
 		renderer.setSize(w, h, false)
 		camera.aspect = w / Math.max(1, h)
 		camera.updateProjectionMatrix()
+		invalidate()
 	}).observe(el)
 
 	renderer.setAnimationLoop(() => {
-		controls.update()
+		controls.update() // dojezd otáčení
+		if (!dirty) return
+		dirty = false
 		renderer.render(scene, camera)
 	})
 
@@ -69,6 +77,7 @@ export function createPreview(el) {
 		setColors(body, letters) {
 			for (const m of [bodyMat, ghostBodyMat]) m.color.set(body)
 			for (const m of [accentMat, ghostAccentMat]) m.color.set(letters)
+			invalidate()
 		},
 
 		// items: [{ geo: { body, accent }, x, y, z?, rx? (natočení kolem osy x), ghost? (poloprůhledně) }]; bed: { x, y } pro podložku, jinak null.
@@ -99,12 +108,14 @@ export function createPreview(el) {
 			} else {
 				frame(size, size, `tile:${size}`)
 			}
+			invalidate()
 		},
 
 		// Otočení obsahu o 180° kolem osy Y (pohled na spodek / tisk lícem dolů).
 		setFlip(flipped, top) {
 			content.rotation.y = flipped ? Math.PI : 0
 			content.position.z = flipped ? top : 0
+			invalidate()
 		},
 	}
 }
