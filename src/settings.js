@@ -104,7 +104,7 @@ export const GROUPS = [
 		fields: [
 			{ id: 'rackNames', type: 'text', help: true, def: '' },
 			{ id: 'rackTiles', type: 'number', min: 1, max: 12, step: 1, def: 7 },
-			{ id: 'rackExtra', type: 'number', unit: '%', min: 0, max: 150, step: 5, def: 70, help: true },
+			{ id: 'rackExtra', type: 'number', unit: '%', min: 10, max: 90, step: 5, def: 70, help: true },
 			{ id: 'rackNameDepth', type: 'number', unit: 'mm', min: 0.2, max: 2, step: 0.04, def: 0.6, when: (s) => rackNames(s).length > 0 },
 		],
 	},

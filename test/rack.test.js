@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 import { opentype } from '../src/deps.js'
 import { bounds, signedArea } from '../src/geometry.js'
 import { rackShape, layoutName, buildRack } from '../src/rack.js'
-import { tilePoses, rackPlates, NAME_MARGIN } from '../src/rack-shape.js'
+import { tilePoses, rackPlates, END_WALL, NAME_MARGIN } from '../src/rack-shape.js'
 import { FONTS } from '../src/presets.js'
-import { defaults, racks, rackParams, BED_MARGIN } from '../src/settings.js'
+import { FIELDS, defaults, racks, rackParams, BED_MARGIN } from '../src/settings.js'
 
 const fonts = Object.fromEntries(FONTS.map((f) => [f.id, opentype.parse(readFileSync(new URL(`../${f.url}`, import.meta.url)).buffer)]))
 
@@ -84,6 +84,24 @@ test('kameny stojí v drážce spodní hranou v jejím rohu', () => {
 	// Mezi kameny je mezera a krajní nepřesahují stojánek.
 	assert.ok(poses[1].x - poses[0].x > PARAMS.size)
 	assert.ok(poses.at(-1).x + PARAMS.size / 2 < shape.length / 2)
+})
+
+test('na stojánek se vejde zadaný počet kamenů, ale ne o jeden víc', () => {
+	const { min, max } = FIELDS.find((f) => f.id === 'rackExtra')
+	for (const size of [15, 20, 30]) {
+		for (const tiles of [1, 7, 12]) {
+			for (const rackExtra of [min, 70, max]) {
+				const p = rackParams({ ...defaults(), size, rackTiles: tiles, rackExtra })
+				const shape = rackShape(p)
+				const label = `${tiles} × ${size} mm, ${rackExtra} %`
+				const inner = shape.length - 2 * END_WALL
+				assert.ok(inner >= tiles * size + 1, `${label}: vejdou se`)
+				assert.ok(inner <= (tiles + 1) * size - 1, `${label}: další už ne`)
+				const xs = tilePoses(shape, p).map((t) => t.x)
+				assert.ok(xs[0] - size / 2 > -inner / 2 && xs.at(-1) + size / 2 < inner / 2, `${label}: náhled mezi stěnami`)
+			}
+		}
+	}
 })
 
 test('stojánek na každé jméno a jeden bez jména', () => {

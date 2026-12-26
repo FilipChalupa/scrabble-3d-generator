@@ -10,8 +10,8 @@ const LIP = 2 // jak vysoko lišta drží spodek kamene
 const LIP_TOP = 1.6 // šířka vršku lišty
 const BACK_TOP = 2.5 // šířka vršku opěry
 const TOE = 1.2 // svislý kousek přední hrany u podložky
-export const SPACING = 1 // mezera mezi kameny na stojánku
-export const END = 4 // od konce stojánku k prvnímu kameni (včetně čelní stěny)
+const SPACING = 1 // největší mezera mezi kameny v náhledu
+export const END = 4 // odstup jména od konců stojánku
 export const END_WALL = 2.5 // tloušťka čelní stěny, která drží kameny z boku
 export const NAME_MARGIN = 0.8 // odstup jména od hran přední plochy
 
@@ -100,8 +100,8 @@ export function rackShape(p) {
 	const frontTop = profile[frontIndex]
 	const frontBottom = shift(T)
 
-	// Volné místo navíc (část kamene), aby šly kameny na stojánku posouvat a přeskládat.
-	const length = p.tiles * (p.size + SPACING) - SPACING + (p.extra ?? 0) * p.size + 2 * END
+	// Mezi čelními stěnami: kameny těsně u sebe a volné místo na posouvání. Je-li menší než kámen, další se nevejde.
+	const length = (p.tiles + (p.extra ?? 0)) * p.size + 2 * END_WALL
 	return {
 		profile,
 		frontIndex, // hrana od konce oblouku u P3 k T je přední plocha se jménem
@@ -125,9 +125,10 @@ export function rackShape(p) {
 export function tilePoses(shape, p) {
 	const u = [Math.sin(shape.lean), Math.cos(shape.lean)]
 	const [y, z] = add(shape.corner, u, p.size / 2)
-	const step = p.size + SPACING
+	const gap = Math.min(SPACING, ((p.extra ?? 0) * p.size) / (p.tiles + 1))
+	const step = p.size + gap
 	return Array.from({ length: p.tiles }, (_, i) => ({
-		x: -shape.length / 2 + END + p.size / 2 + i * step, // zleva, volné místo zůstane vpravo
+		x: -shape.length / 2 + END_WALL + gap + p.size / 2 + i * step, // zleva, volné místo zůstane vpravo
 		y,
 		z,
 		rx: Math.PI / 2 - shape.lean,
